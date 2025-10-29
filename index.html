@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Google AI Studio JSON Dissector</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&amp;family=Roboto:wght@400;500;700&amp;family=Fira+Code&amp;display=swap" rel="stylesheet"/>
+    <style type="text/tailwindcss">
+        @layer base {
+            html {
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
+            }
+        }
+        .material-symbols-outlined {
+            font-variation-settings:
+            'FILL' 0,
+            'wght' 400,
+            'GRAD' 0,
+            'opsz' 24
+        }
+        .font-code {
+            font-family: 'Fira Code', monospace;
+        }
+    </style>
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "primary": "#000",
+              "background-light": "#f5f7f8",
+              "background-dark": "#0f1923",
+              "container-light": "#ffffff",
+              "container-dark": "#1a2836",
+              "text-light": "#202124",
+              "text-dark": "#e1e3e6",
+              "border-light": "#dadce0",
+              "border-dark": "#4a5568",
+              "error": "#d93025",
+            },
+            fontFamily: {
+              "display": ["Roboto", "sans-serif"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+    <style>
+        body {
+            min-height: 100dvh;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="bg-background-light dark:bg-background-dark font-display text-text-light dark:text-text-dark">
+<div class="relative flex min-h-screen w-full flex-col group/design-root">
+    <header class="flex items-center gap-4 bg-container-light dark:bg-container-dark p-4 shadow-sm border-b border-border-light dark:border-border-dark sticky top-0 z-10">
+        <div class="text-primary flex size-10 shrink-0 items-center justify-center text-3xl">
+            <span class="material-symbols-outlined !text-4xl">data_object</span>
+        </div>
+        <h1 class="text-xl font-bold leading-tight tracking-[-0.015em] flex-1">Google AI Studio JSON Dissector</h1>
+    </header>
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-7xl mx-auto">
+            <div class="flex flex-col gap-6">
+                <h2 class="text-lg font-bold">Input Zone</h2>
+                <input type="file" id="fileInput" class="hidden" accept=".json,application/json">
+                <div id="dropZone" class="flex flex-col items-center gap-6 rounded-xl border-2 border-dashed border-[#cedbe9] dark:border-border-dark px-6 py-14 bg-container-light dark:bg-container-dark hover:border-primary/50 dark:hover:border-primary/70 transition-colors cursor-pointer">
+                    <div class="flex flex-col items-center gap-4 text-center">
+                        <span class="material-symbols-outlined text-5xl text-primary">upload_file</span>
+                        <p class="text-lg font-bold leading-tight tracking-[-0.015em]">Drag & drop JSON file here, or browse</p>
+                        <p class="text-sm text-text-light/70 dark:text-text-dark/70">For Google AI Studio JSON exports</p>
+                    </div>
+                    <button id="selectFileBtn" class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-[#e6edf4] dark:bg-primary/20 text-[#0d141c] dark:text-text-dark text-sm font-bold leading-normal tracking-[0.015em] hover:bg-primary/20 dark:hover:bg-primary/30 transition-colors">
+                        <span class="truncate">Select File</span>
+                    </button>
+                </div>
+                <div id="fileInfo" class="hidden flex items-center gap-3 rounded-lg border border-border-light dark:border-border-dark bg-container-light dark:bg-container-dark p-3 shadow-sm">
+                    <span class="material-symbols-outlined text-primary">description</span>
+                    <div class="flex-1 text-left">
+                        <p id="fileName" class="font-bold text-sm"></p>
+                        <p id="fileSize" class="text-xs text-text-light/70 dark:text-text-dark/70"></p>
+                    </div>
+                    <button id="removeFileBtn" class="text-text-light/60 dark:text-text-dark/60 hover:text-error dark:hover:text-error transition-colors">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+                <div id="inspectBtnContainer" class="flex py-3 justify-center">
+                    <button id="inspectBtn" class="flex min-w-[84px] w-full max-w-md cursor-pointer items-center justify-center overflow-hidden rounded-xl h-12 px-5 bg-primary text-slate-50 text-base font-bold leading-normal tracking-[0.015em] hover:bg-primary/90 focus:ring-4 focus:ring-primary/30 transition-all shadow-md disabled:bg-slate-300 dark:disabled:bg-gray-600 disabled:cursor-not-allowed" disabled>
+                        <span class="truncate">Dissect File</span>
+                    </button>
+                </div>
+                <div id="loadingBtnContainer" class="hidden flex py-3 justify-center">
+                    <button class="flex min-w-[84px] w-full max-w-md cursor-wait items-center justify-center overflow-hidden rounded-xl h-12 px-5 bg-primary/80 text-slate-50 text-base font-bold leading-normal tracking-[0.015em] shadow-md" disabled>
+                        <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" fill="currentColor"></path>
+                        </svg>
+                        <span class="truncate">Processing...</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-6">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold">Output Zone</h2>
+                    <div id="outputActions" class="hidden flex items-center gap-2">
+                        <button id="copyBtn" class="flex items-center justify-center gap-2 min-w-[84px] cursor-pointer overflow-hidden rounded-lg h-10 px-4 bg-[#e6edf4] dark:bg-primary/20 text-[#0d141c] dark:text-text-dark text-sm font-bold leading-normal tracking-[0.015em] hover:bg-primary/20 dark:hover:bg-primary/30 transition-colors">
+                            <span class="material-symbols-outlined text-base">content_copy</span>
+                            <span class="truncate">Copy All</span>
+                        </button>
+                        <button id="downloadBtn" class="flex items-center justify-center gap-2 min-w-[84px] cursor-pointer overflow-hidden rounded-lg h-10 px-4 bg-[#e6edf4] dark:bg-primary/20 text-[#0d141c] dark:text-text-dark text-sm font-bold leading-normal tracking-[0.015em] hover:bg-primary/20 dark:hover:bg-primary/30 transition-colors">
+                            <span class="material-symbols-outlined text-base">download</span>
+                            <span class="truncate">Download .md</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="placeholderState" class="flex flex-col items-center gap-6 justify-center rounded-xl bg-container-light dark:bg-container-dark p-14 h-full border border-border-light dark:border-border-dark shadow-sm">
+                    <div class="flex max-w-[480px] flex-col items-center gap-4 text-center">
+                        <span class="material-symbols-outlined text-5xl text-text-light/40 dark:text-text-dark/40">wysiwyg</span>
+                        <p class="text-lg font-bold leading-tight tracking-[-0.015em]">Model responses will appear here</p>
+                        <p class="text-sm text-text-light/70 dark:text-text-dark/70">Upload a file and click "Dissect File" to get started.</p>
+                    </div>
+                </div>
+                <div id="errorState" class="hidden flex items-start gap-4 rounded-lg border border-error bg-error/10 p-4 text-error">
+                    <span class="material-symbols-outlined mt-1">error</span>
+                    <div class="flex flex-col">
+                        <p class="font-bold">Error Processing File</p>
+                        <p id="errorMessage" class="text-sm">Please upload a valid JSON file and try again.</p>
+                    </div>
+                </div>
+                <div id="resultsContainer" class="hidden flex flex-col gap-4">
+                    <!-- Dynamic content will be injected here -->
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+        const selectFileBtn = document.getElementById('selectFileBtn');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileNameEl = document.getElementById('fileName');
+        const fileSizeEl = document.getElementById('fileSize');
+        const removeFileBtn = document.getElementById('removeFileBtn');
+        const inspectBtnContainer = document.getElementById('inspectBtnContainer');
+        const inspectBtn = document.getElementById('inspectBtn');
+        const loadingBtnContainer = document.getElementById('loadingBtnContainer');
+        const outputActions = document.getElementById('outputActions');
+        const copyBtn = document.getElementById('copyBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const placeholderState = document.getElementById('placeholderState');
+        const errorState = document.getElementById('errorState');
+        const errorMessageEl = document.getElementById('errorMessage');
+        const resultsContainer = document.getElementById('resultsContainer');
+        
+        let currentFile = null;
+        let extractedContentForExport = '';
+
+        function showState(state) {
+            placeholderState.classList.add('hidden');
+            errorState.classList.add('hidden');
+            resultsContainer.classList.add('hidden');
+            outputActions.classList.add('hidden');
+            inspectBtnContainer.classList.add('hidden');
+            loadingBtnContainer.classList.add('hidden');
+
+            if (state === 'initial') {
+                placeholderState.classList.remove('hidden');
+                inspectBtnContainer.classList.remove('hidden');
+                inspectBtn.disabled = true;
+                fileInfo.classList.add('hidden');
+                dropZone.classList.remove('hidden');
+            } else if (state === 'file-selected') {
+                placeholderState.classList.remove('hidden');
+                inspectBtnContainer.classList.remove('hidden');
+                inspectBtn.disabled = false;
+                fileInfo.classList.remove('hidden');
+                dropZone.classList.add('hidden');
+            } else if (state === 'loading') {
+                loadingBtnContainer.classList.remove('hidden');
+                fileInfo.classList.remove('hidden');
+            } else if (state === 'success') {
+                resultsContainer.classList.remove('hidden');
+                outputActions.classList.remove('hidden');
+                inspectBtnContainer.classList.remove('hidden');
+                inspectBtn.disabled = false;
+                fileInfo.classList.remove('hidden');
+            } else if (state === 'error') {
+                errorState.classList.remove('hidden');
+                inspectBtnContainer.classList.remove('hidden');
+                inspectBtn.disabled = false;
+                fileInfo.classList.remove('hidden');
+            }
+        }
+
+        function handleFileSelect(file) {
+            if (!file) return;
+            if (!file.type.match('json.*')) {
+                alert('Please select a valid JSON file.');
+                return;
+            }
+            currentFile = file;
+            fileNameEl.textContent = file.name;
+            fileSizeEl.textContent = `${(file.size / 1024).toFixed(2)} KB`;
+            showState('file-selected');
+        }
+
+        function resetToFileSelection() {
+            fileInput.value = '';
+            currentFile = null;
+            showState('initial');
+        }
+        
+        selectFileBtn.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => handleFileSelect(e.target.files[0]));
+        removeFileBtn.addEventListener('click', resetToFileSelection);
+
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('border-primary/50'); });
+        dropZone.addEventListener('dragleave', (e) => { e.preventDefault(); dropZone.classList.remove('border-primary/50'); });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-primary/50');
+            handleFileSelect(e.dataTransfer.files[0]);
+        });
+        
+        inspectBtn.addEventListener('click', () => {
+            if (!currentFile) return;
+            showState('loading');
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                setTimeout(() => {
+                    try {
+                        const json = JSON.parse(e.target.result);
+                        displayResults(json);
+                        showState(resultsContainer.innerHTML ? 'success' : 'error');
+                    } catch (err) {
+                        errorMessageEl.textContent = `Invalid JSON format: ${err.message}`;
+                        showState('error');
+                    }
+                }, 500);
+            };
+            reader.onerror = () => {
+                errorMessageEl.textContent = 'Failed to read the file.';
+                showState('error');
+            };
+            reader.readAsText(currentFile);
+        });
+
+        copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(extractedContentForExport).then(() => {
+                alert('Copied to clipboard!');
+            });
+        });
+        
+        downloadBtn.addEventListener('click', () => {
+            const blob = new Blob([extractedContentForExport], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${currentFile.name.replace('.json', '')}_extracted.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // --- CORRECTED JSON ANALYSIS AND DISPLAY ---
+        function extractModelResponses(data) {
+            const chunks = data?.chunkedPrompt?.chunks;
+            if (!Array.isArray(chunks)) {
+                throw new Error("Could not find 'chunkedPrompt.chunks' array. The JSON structure might be incorrect.");
+            }
+            return chunks
+                .filter(chunk => chunk.role === 'model' && !chunk.isThought)
+                .map(chunk => chunk.text.trim())
+                .filter(Boolean);
+        }
+
+        function createResultCard(content) {
+            const safeContent = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            return `
+                <div class="rounded-xl border border-border-light dark:border-border-dark bg-container-light dark:bg-container-dark p-4 shadow-sm">
+                    <div class="bg-background-light dark:bg-background-dark p-3 rounded-lg text-sm whitespace-pre-wrap break-words">${safeContent}</div>
+                </div>
+            `;
+        }
+
+        function displayResults(json) {
+            resultsContainer.innerHTML = '';
+            try {
+                const texts = extractModelResponses(json);
+                if (texts.length === 0) {
+                    errorMessageEl.textContent = 'No model responses found. Check if the JSON contains model outputs that are not thoughts.';
+                    return;
+                }
+                texts.forEach(text => {
+                    resultsContainer.innerHTML += createResultCard(text);
+                });
+                extractedContentForExport = texts.join('\n\n---\n\n');
+            } catch (err) {
+                errorMessageEl.textContent = err.message;
+            }
+        }
+
+        showState('initial');
+    });
+</script>
+
+</body>
+</html>
